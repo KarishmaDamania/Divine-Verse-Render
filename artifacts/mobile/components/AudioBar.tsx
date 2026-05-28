@@ -1,24 +1,18 @@
 import { Feather } from "@expo/vector-icons";
-import { useAudioPlayer, useAudioPlayerStatus } from "expo-audio";
 import { BlurView } from "expo-blur";
 import * as Haptics from "expo-haptics";
 import React, { useEffect } from "react";
-import {
-  Platform,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, {
+  Easing,
+  cancelAnimation,
   useAnimatedStyle,
   useSharedValue,
+  withRepeat,
   withTiming,
 } from "react-native-reanimated";
 
 import { useColors } from "@/hooks/useColors";
-
-const audioSource = require("../assets/audio/shlok.mp3");
 
 interface Props {
   index: number;
@@ -30,34 +24,26 @@ interface Props {
 
 export function AudioBar({ index, total, title, subtitle, accent }: Props) {
   const colors = useColors();
-  const player = useAudioPlayer(audioSource);
-  const status = useAudioPlayerStatus(player);
-  const progress = useSharedValue(0);
 
-  const isPlaying = status.playing;
-  const duration = status.duration ?? 0;
-  const current = status.currentTime ?? 0;
-  const pct = duration > 0 ? Math.min(1, current / duration) : 0;
-
+  // Subtle continuous shimmer on the progress track to indicate "awaiting recitation".
+  const shimmer = useSharedValue(0);
   useEffect(() => {
-    progress.value = withTiming(pct, { duration: 220 });
-  }, [pct, progress]);
+    shimmer.value = withRepeat(
+      withTiming(1, { duration: 2600, easing: Easing.inOut(Easing.sin) }),
+      -1,
+      true,
+    );
+    return () => cancelAnimation(shimmer);
+  }, [shimmer]);
 
-  const barStyle = useAnimatedStyle(() => ({
-    width: `${progress.value * 100}%`,
+  const shimmerStyle = useAnimatedStyle(() => ({
+    width: `${30 + shimmer.value * 40}%`,
+    opacity: 0.35 + shimmer.value * 0.4,
   }));
 
-  const togglePlay = async () => {
+  const onPress = async () => {
     if (Platform.OS !== "web") {
       await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    }
-    if (isPlaying) {
-      player.pause();
-    } else {
-      if (pct >= 0.999) {
-        player.seekTo(0);
-      }
-      player.play();
     }
   };
 
@@ -79,7 +65,7 @@ export function AudioBar({ index, total, title, subtitle, accent }: Props) {
       >
         <View style={styles.row}>
           <Pressable
-            onPress={togglePlay}
+            onPress={onPress}
             style={({ pressed }) => [
               styles.btn,
               {
@@ -91,18 +77,24 @@ export function AudioBar({ index, total, title, subtitle, accent }: Props) {
             hitSlop={10}
           >
             <Feather
-              name={isPlaying ? "pause" : "play"}
+              name="play"
               size={18}
               color="#0B0A14"
-              style={{ marginLeft: isPlaying ? 0 : 2 }}
+              style={{ marginLeft: 2 }}
             />
           </Pressable>
 
           <View style={styles.textBlock}>
-            <Text style={[styles.title, { color: colors.foreground }]} numberOfLines={1}>
+            <Text
+              style={[styles.title, { color: colors.foreground }]}
+              numberOfLines={1}
+            >
               {title}
             </Text>
-            <Text style={[styles.subtitle, { color: colors.mutedForeground }]} numberOfLines={1}>
+            <Text
+              style={[styles.subtitle, { color: colors.mutedForeground }]}
+              numberOfLines={1}
+            >
               {subtitle}
             </Text>
           </View>
@@ -117,27 +109,23 @@ export function AudioBar({ index, total, title, subtitle, accent }: Props) {
           </View>
         </View>
 
-        <View style={[styles.track, { backgroundColor: "rgba(244,233,212,0.10)" }]}>
+        <View
+          style={[
+            styles.track,
+            { backgroundColor: "rgba(244,233,212,0.10)" },
+          ]}
+        >
           <Animated.View
-            style={[styles.fill, { backgroundColor: accent }, barStyle]}
+            style={[styles.fill, { backgroundColor: accent }, shimmerStyle]}
           />
         </View>
 
         <Text style={[styles.recitation, { color: colors.mutedForeground }]}>
-          {duration > 0
-            ? `${formatTime(current)} · श्लोक पाठ · ${formatTime(duration)}`
-            : "श्लोक पाठ · Recitation"}
+          श्लोक पाठ · Recitation coming soon
         </Text>
       </BlurView>
     </View>
   );
-}
-
-function formatTime(seconds: number): string {
-  const s = Math.max(0, Math.floor(seconds));
-  const m = Math.floor(s / 60);
-  const r = s % 60;
-  return `${m}:${r.toString().padStart(2, "0")}`;
 }
 
 const styles = StyleSheet.create({
