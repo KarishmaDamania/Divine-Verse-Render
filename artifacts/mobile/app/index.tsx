@@ -49,9 +49,17 @@ export default function Home() {
     ({ item }: { item: Item }) => {
       if (item.kind === "intro") return <IntroCard />;
       const v = verses[item.index];
-      return <VerseCard verse={v} index={item.index} total={verses.length} />;
+      const isActive = currentIndex - 1 === item.index;
+      return (
+        <VerseCard
+          verse={v}
+          index={item.index}
+          total={verses.length}
+          isActive={isActive}
+        />
+      );
     },
-    [],
+    [currentIndex],
   );
 
   // For the AudioBar: when on intro, hide indexing; otherwise reflect verse.

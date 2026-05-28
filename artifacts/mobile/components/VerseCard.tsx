@@ -1,8 +1,18 @@
-import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
-import React from "react";
+import React, { useEffect } from "react";
 import { Dimensions, StyleSheet, Text, View } from "react-native";
+import Animated, {
+  Easing,
+  cancelAnimation,
+  useAnimatedStyle,
+  useSharedValue,
+  withDelay,
+  withRepeat,
+  withTiming,
+} from "react-native-reanimated";
 
+import { KenBurnsImage } from "@/components/KenBurnsImage";
+import { ParticleField } from "@/components/ParticleField";
 import type { VerseSegment } from "@/constants/shlokData";
 import { useColors } from "@/hooks/useColors";
 
@@ -10,76 +20,126 @@ interface Props {
   verse: VerseSegment;
   index: number;
   total: number;
+  isActive: boolean;
 }
 
 const { width, height } = Dimensions.get("window");
 
-export function VerseCard({ verse, index, total }: Props) {
+function useReveal(active: boolean, delay: number) {
+  const v = useSharedValue(0);
+  useEffect(() => {
+    if (active) {
+      v.value = withDelay(
+        delay,
+        withTiming(1, { duration: 900, easing: Easing.out(Easing.cubic) }),
+      );
+    } else {
+      v.value = 0;
+    }
+  }, [active, delay, v]);
+  return useAnimatedStyle(() => ({
+    opacity: v.value,
+    transform: [{ translateY: (1 - v.value) * 18 }],
+  }));
+}
+
+export function VerseCard({ verse, index, total, isActive }: Props) {
   const colors = useColors();
+
+  const accentLineStyle = useReveal(isActive, 100);
+  const sanskritStyle = useReveal(isActive, 250);
+  const translitStyle = useReveal(isActive, 500);
+  const meaningHiStyle = useReveal(isActive, 750);
+  const meaningEnStyle = useReveal(isActive, 950);
+  const indexStyle = useReveal(isActive, 50);
+
+  const glow = useSharedValue(0);
+  useEffect(() => {
+    glow.value = withRepeat(
+      withTiming(1, { duration: 2400, easing: Easing.inOut(Easing.sin) }),
+      -1,
+      true,
+    );
+    return () => cancelAnimation(glow);
+  }, [glow]);
+
+  const accentLineGlowStyle = useAnimatedStyle(() => ({
+    opacity: 0.6 + glow.value * 0.4,
+    shadowOpacity: 0.6 + glow.value * 0.4,
+  }));
 
   return (
     <View style={[styles.container, { width, height }]}>
-      <Image
-        source={verse.image}
-        style={StyleSheet.absoluteFill}
-        contentFit="cover"
-        transition={400}
-      />
+      <KenBurnsImage source={verse.image as number} />
       <LinearGradient
         colors={[
           "rgba(11,10,20,0.25)",
           "rgba(11,10,20,0.55)",
-          "rgba(11,10,20,0.95)",
+          "rgba(11,10,20,0.97)",
         ]}
         locations={[0, 0.45, 1]}
         style={StyleSheet.absoluteFill}
       />
 
-      <View style={styles.topBar}>
+      {isActive && (
+        <ParticleField count={18} color={verse.accent} seed={verse.id * 13} />
+      )}
+
+      <Animated.View style={[styles.topBar, indexStyle]}>
         <View style={[styles.indexPill, { borderColor: verse.accent }]}>
           <Text style={[styles.indexPillText, { color: verse.accent }]}>
             {String(index + 1).padStart(2, "0")} · {String(total).padStart(2, "0")}
           </Text>
         </View>
-      </View>
+      </Animated.View>
 
       <View style={styles.content}>
-        <View style={[styles.accentLine, { backgroundColor: verse.accent }]} />
+        <Animated.View
+          style={[
+            styles.accentLine,
+            {
+              backgroundColor: verse.accent,
+              shadowColor: verse.accent,
+            },
+            accentLineStyle,
+            accentLineGlowStyle,
+          ]}
+        />
 
-        <Text
-          style={[styles.sanskrit, { color: colors.foreground }]}
+        <Animated.Text
+          style={[styles.sanskrit, { color: colors.foreground }, sanskritStyle]}
           adjustsFontSizeToFit
           numberOfLines={3}
         >
           {verse.sanskrit}
-        </Text>
+        </Animated.Text>
 
-        <Text
-          style={[styles.translit, { color: verse.accent }]}
+        <Animated.Text
+          style={[styles.translit, { color: verse.accent }, translitStyle]}
           numberOfLines={3}
         >
           {verse.transliteration}
-        </Text>
+        </Animated.Text>
 
         <View style={styles.divider} />
 
-        <View style={styles.meaningBlock}>
+        <Animated.View style={[styles.meaningBlock, meaningHiStyle]}>
           <Text style={[styles.label, { color: colors.mutedForeground }]}>
             अर्थ
           </Text>
           <Text style={[styles.meaningHi, { color: colors.foreground }]}>
             {verse.meaningHi}
           </Text>
-        </View>
+        </Animated.View>
 
-        <View style={styles.meaningBlock}>
+        <Animated.View style={[styles.meaningBlock, meaningEnStyle]}>
           <Text style={[styles.label, { color: colors.mutedForeground }]}>
             MEANING
           </Text>
           <Text style={[styles.meaningEn, { color: colors.text }]}>
             {verse.meaningEn}
           </Text>
-        </View>
+        </Animated.View>
       </View>
     </View>
   );
@@ -88,6 +148,7 @@ export function VerseCard({ verse, index, total }: Props) {
 const styles = StyleSheet.create({
   container: {
     position: "relative",
+    overflow: "hidden",
   },
   topBar: {
     position: "absolute",
@@ -125,6 +186,8 @@ const styles = StyleSheet.create({
     height: 2,
     borderRadius: 2,
     marginBottom: 18,
+    shadowOffset: { width: 0, height: 0 },
+    shadowRadius: 8,
   },
   sanskrit: {
     fontFamily: "NotoSerifDevanagari_700Bold",
