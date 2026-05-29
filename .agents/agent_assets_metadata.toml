@@ -54,3 +54,33 @@ id = "OESYhii_KHvBMbhhtrBnB"
 uri = "file://artifacts/mobile/assets/images/verse8.png"
 type = "image"
 title = "generated_image"
+
+[[generated]]
+id = "8_WsYoAOghUNIAFeBACiy"
+uri = "file://artifacts/mobile/assets/images/kavacha1.png"
+type = "image"
+title = "generated_image"
+
+[[generated]]
+id = "FHo8al1rwUMoR5o3TBT8Z"
+uri = "file://artifacts/mobile/assets/images/kavacha2.png"
+type = "image"
+title = "generated_image"
+
+[[generated]]
+id = "rCotMGhr_ybmLsm100_ap"
+uri = "file://artifacts/mobile/assets/images/kavacha3.png"
+type = "image"
+title = "generated_image"
+
+[[generated]]
+id = "op3SITRBOo9HfAd2w0hml"
+uri = "file://artifacts/mobile/assets/images/kavacha4.png"
+type = "image"
+title = "generated_image"
+
+[[generated]]
+id = "8mEvzxVlotA_X6X-m14EX"
+uri = "file://artifacts/mobile/assets/images/kavacha5.png"
+type = "image"
+title = "generated_image"

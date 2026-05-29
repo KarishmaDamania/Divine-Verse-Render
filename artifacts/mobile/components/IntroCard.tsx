@@ -12,7 +12,7 @@ import Animated, {
 } from "react-native-reanimated";
 
 import { ParticleField } from "@/components/ParticleField";
-import { fullShlok } from "@/constants/shlokData";
+import type { IntroData } from "@/constants/shlokData";
 import { useColors } from "@/hooks/useColors";
 
 const { width, height } = Dimensions.get("window");
@@ -31,7 +31,12 @@ function useFadeIn(delay: number) {
   }));
 }
 
-export function IntroCard() {
+interface Props {
+  intro: IntroData;
+  accent: string;
+}
+
+export function IntroCard({ intro, accent }: Props) {
   const colors = useColors();
 
   const headerStyle = useFadeIn(100);
@@ -52,12 +57,12 @@ export function IntroCard() {
 
   const orbStyle = useAnimatedStyle(() => ({
     transform: [{ scale: 1 + orbPulse.value * 0.08 }],
-    opacity: 0.55 + orbPulse.value * 0.35,
+    opacity: 0.45 + orbPulse.value * 0.35,
   }));
 
-  const hintBarHeight = useSharedValue(0);
+  const hintBar = useSharedValue(0);
   useEffect(() => {
-    hintBarHeight.value = withDelay(
+    hintBar.value = withDelay(
       1900,
       withRepeat(
         withTiming(1, { duration: 1600, easing: Easing.inOut(Easing.sin) }),
@@ -65,12 +70,12 @@ export function IntroCard() {
         true,
       ),
     );
-    return () => cancelAnimation(hintBarHeight);
-  }, [hintBarHeight]);
+    return () => cancelAnimation(hintBar);
+  }, [hintBar]);
 
   const hintBarStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: hintBarHeight.value * 8 }],
-    opacity: 0.5 + hintBarHeight.value * 0.5,
+    transform: [{ translateY: hintBar.value * 8 }],
+    opacity: 0.5 + hintBar.value * 0.5,
   }));
 
   return (
@@ -90,30 +95,30 @@ export function IntroCard() {
         <Animated.View
           style={[
             styles.orb,
-            { shadowColor: colors.saffron, backgroundColor: colors.saffron },
+            { shadowColor: accent, backgroundColor: accent },
             orbStyle,
           ]}
         />
       </View>
 
-      <ParticleField count={26} color="#F5C16C" seed={3} />
+      <ParticleField count={26} color={accent} seed={3} />
 
       <ScrollView
         contentContainerStyle={styles.scroll}
         showsVerticalScrollIndicator={false}
       >
         <Animated.View style={[styles.header, headerStyle]}>
-          <View style={[styles.ornament, { backgroundColor: colors.saffron }]} />
-          <Text style={[styles.kicker, { color: colors.saffron }]}>
-            श्रीमद्भागवत महापुराण
+          <View style={[styles.ornament, { backgroundColor: accent }]} />
+          <Text style={[styles.kicker, { color: accent }]}>
+            {intro.titleDeva}
           </Text>
           <Text style={[styles.subKicker, { color: colors.mutedForeground }]}>
-            ŚRĪMAD BHĀGAVATA MAHĀPURĀṆA · 1.1.1
+            {intro.titleEn}
           </Text>
         </Animated.View>
 
         <Animated.View style={[styles.shlokBlock, devStyle]}>
-          {fullShlok.devanagari.map((line, idx) => (
+          {intro.devanagari.map((line, idx) => (
             <Text
               key={`dn-${idx}`}
               style={[styles.devLine, { color: colors.foreground }]}
@@ -126,10 +131,10 @@ export function IntroCard() {
         <View style={[styles.thinDivider, { backgroundColor: colors.border }]} />
 
         <Animated.View style={[styles.shlokBlock, translitStyle]}>
-          {fullShlok.transliteration.map((line, idx) => (
+          {intro.transliteration.map((line, idx) => (
             <Text
               key={`tr-${idx}`}
-              style={[styles.translitLine, { color: colors.saffron }]}
+              style={[styles.translitLine, { color: accent }]}
             >
               {line}
             </Text>
@@ -140,20 +145,16 @@ export function IntroCard() {
 
         <Animated.View style={meaningStyle}>
           <Text style={[styles.label, { color: colors.mutedForeground }]}>
-            MEDITATION ON THE SUPREME TRUTH
+            {intro.meaningLabel}
           </Text>
           <Text style={[styles.meaning, { color: colors.text }]}>
-            {fullShlok.englishMeaning}
+            {intro.meaning}
           </Text>
         </Animated.View>
 
         <Animated.View style={[styles.swipeHint, hintStyle]}>
           <Animated.View
-            style={[
-              styles.hintLine,
-              { backgroundColor: colors.saffron },
-              hintBarStyle,
-            ]}
+            style={[styles.hintLine, { backgroundColor: accent }, hintBarStyle]}
           />
           <Text style={[styles.hintText, { color: colors.mutedForeground }]}>
             Swipe up to meditate on each verse
@@ -201,7 +202,7 @@ const styles = StyleSheet.create({
   },
   kicker: {
     fontFamily: "NotoSerifDevanagari_700Bold",
-    fontSize: 22,
+    fontSize: 24,
     textAlign: "center",
     letterSpacing: 0.5,
     marginBottom: 8,

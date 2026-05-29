@@ -30,6 +30,10 @@ function RootLayoutNav() {
   return (
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: "#0B0A14" } }}>
       <Stack.Screen name="index" />
+      <Stack.Screen
+        name="experience/[id]"
+        options={{ animation: "fade", animationDuration: 400 }}
+      />
     </Stack>
   );
 }
