@@ -1,0 +1,1 @@
+- [Shlok mobile app](shlok-mobile-app.md) — one Expo mobile app per project; multiple shloks live as a home menu + `experience/[id]` route, not separate artifacts.
